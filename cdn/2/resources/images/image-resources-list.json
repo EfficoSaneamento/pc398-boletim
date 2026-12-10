@@ -1,0 +1,48 @@
+{
+  "1753818760510": {
+    "originalName": "logo_effico.png",
+    "fileName": "1753818760510.png",
+    "size": 9045,
+    "url": "${appResourceUrl}/images/widget_7/1753818760510.png",
+    "created": 1753818760510,
+    "resourcesPrefix": "images/widget_7",
+    "referredIds": [],
+    "originId": "1753818760510",
+    "fileFormat": "image/png",
+    "originalWidth": 1080,
+    "originalHeight": 288
+  },
+  "1780340488474": {
+    "originalName": "Effico Saneamento (verde espinafre).png.png",
+    "fileName": "1780340488474.png",
+    "size": 44812,
+    "url": "${appResourceUrl}/images/widget_7/1780340488474.png",
+    "created": 1780340488474,
+    "resourcesPrefix": "images/widget_7",
+    "referredIds": [],
+    "originId": "1780340488474",
+    "fileFormat": "image/png",
+    "originalWidth": 3091,
+    "originalHeight": 800
+  },
+  "1796311250506": {
+    "originalName": "Logo Effico GIS.png",
+    "fileName": "logo-effico-gis.png",
+    "size": 72465,
+    "url": "${appResourceUrl}/images/effico_brand/logo-effico-gis.png",
+    "created": 1796311250506,
+    "resourcesPrefix": "images/effico_brand",
+    "referredIds": [
+      "widget_7",
+      "widget_effico_gis_logo_page_0",
+      "widget_effico_gis_logo_page_8",
+      "widget_effico_gis_logo_page_14",
+      "widget_effico_gis_logo_page_19",
+      "widget_effico_gis_logo_page_effico_dashboard_original"
+    ],
+    "originId": "1796311250506",
+    "fileFormat": "image/png",
+    "originalWidth": 1816,
+    "originalHeight": 662
+  }
+}
