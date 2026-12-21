@@ -1,6 +1,12 @@
 // Painel de monitoramento (página Indicadores) — estilo "TV": escuro, rodízio, relógio.
 // Todos os números vêm ao vivo das camadas do ArcGIS.
 
+// ===== CONTRATO: preencha quando tiver os dados =====
+// fim:  data de término do contrato, "AAAA-MM-DD" (ex.: "2027-06-30"); null = prazo não informado
+// meta: imóveis a aprovar no contrato; null = usa o total de imóveis da camada de cadastro
+const CONTRATO = { fim: null, meta: null };
+const RISCO_DIAS = 30; // previsão até 30 dias após o prazo = "em risco"; além disso = "atrasado"
+
 const ROTATE_MS = 30000;
 const REFRESH_MS = 5 * 60000;
 
@@ -37,7 +43,24 @@ export async function mount(host, ctx) {
     <section class="ind-kpis" id="ind-kpis"></section>
 
     <div class="ind-screens">
-      <section class="ind-screen on" data-s="geral">
+      <section class="ind-screen ind-exec on" data-s="exec">
+        <div class="ex-top">
+          <article class="ind-card ex-big" id="ex-and"></article>
+          <article class="ind-card ex-big" id="ex-prev"></article>
+          <article class="ind-card ex-big" id="ex-ritmo"></article>
+        </div>
+        <div class="ind-card ex-chart">
+          <h2>Ritmo semanal <small>últimas 12 semanas</small></h2>
+          <div class="ex-fig" id="ex-fig"></div>
+          <div class="ind-legend"><span><i style="background:#4fd18b"></i>Aprovações</span><span><i style="background:#56d4c4"></i>Vistorias</span></div>
+        </div>
+        <div class="ex-side">
+          <div class="ind-card" id="ex-gargalo"></div>
+          <div class="ind-card" id="ex-risco"></div>
+        </div>
+      </section>
+
+      <section class="ind-screen" data-s="geral">
         <div class="ind-card ind-map">
           <h2>Mapa dos imóveis <small id="ind-map-sub"></small></h2>
           <div class="ind-map-box" id="ind-map"></div>
@@ -88,6 +111,7 @@ export async function mount(host, ctx) {
   const show = (i) => {
     cur = (i + screens.length) % screens.length;
     screens.forEach((s, k) => s.classList.toggle("on", k === cur));
+    host.querySelector(".ind").classList.toggle("exec", screens[cur].dataset.s === "exec");
     host.querySelectorAll("#ind-dots button").forEach((b, k) => b.classList.toggle("on", k === cur));
   };
   const arm = () => { clearInterval(rotTimer); if (rotating) rotTimer = setInterval(() => show(cur + 1), ROTATE_MS); };
@@ -239,8 +263,161 @@ export async function mount(host, ctx) {
     ].filter(Boolean).map(esc).join("   •   ");
     $("#ind-tick").innerHTML = `${items}   •   ${items}`;
 
+    await loadExec({ by, total, aprov }).catch((err) => { console.error(err); ctx.toast("Visão executiva: " + err.message); });
+
     $("#ind-upd").textContent = "atualizado " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
     mapEl.map?.allLayers?.forEach((l) => l.refresh?.());
+  }
+
+  // ================= VISÃO EXECUTIVA =================
+  const DAY = 86400000;
+  const fmtDate = (d) => d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
+  const count = (lyr, where) => lyr.queryFeatureCount({ where }).catch(() => null);
+  const between = (f, a, b) => `${f} >= ${ts(a)} AND ${f} < ${ts(b)}`;
+  let weeks = [], chartObs = null;
+
+  function drawChart() {
+    const box = $("#ex-fig");
+    if (!box || !weeks.length) return;
+    const W = box.clientWidth, H = box.clientHeight;
+    if (W < 50 || H < 50) return;
+    const pad = { l: 44, r: 14, t: 14, b: 26 };
+    const vals = weeks.flatMap((w) => [w.a ?? 0, w.v ?? 0]);
+    const max = Math.max(4, ...vals);
+    const x = (i) => pad.l + (i * (W - pad.l - pad.r)) / (weeks.length - 1);
+    const y = (v) => H - pad.b - (v / max) * (H - pad.t - pad.b);
+    const line = (k, c) => {
+      const pts = weeks.map((w, i) => (w[k] == null ? null : [x(i), y(w[k])])).filter(Boolean);
+      if (!pts.length) return "";
+      const last = pts[pts.length - 1];
+      return `<polyline fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round" points="${pts.map((p) => p.join(",")).join(" ")}"/>
+        ${pts.map((p) => `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" fill="${c}"/>`).join("")}
+        <text x="${last[0] - 6}" y="${last[1] - 10}" fill="${c}" font-size="14" font-weight="700" text-anchor="end">${fmt(weeks[weeks.length - 1][k])}</text>`;
+    };
+    const ticks = [0, 0.5, 1].map((t) => Math.round(max * t));
+    const step = W < 520 ? 3 : 2;
+    box.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="Aprovações e vistorias por semana">
+      ${ticks.map((t) => `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y(t)}" y2="${y(t)}" stroke="#24352f"/><text x="${pad.l - 8}" y="${y(t) + 4}" fill="#9fb0a9" font-size="12" text-anchor="end">${fmt(t)}</text>`).join("")}
+      ${weeks.map((w, i) => (i % step === (weeks.length - 1) % step ? `<text x="${x(i)}" y="${H - 6}" fill="#9fb0a9" font-size="12" text-anchor="middle">${w.label}</text>` : "")).join("")}
+      ${line("v", "#56d4c4")}${line("a", "#4fd18b")}
+    </svg>`;
+  }
+
+  async function loadExec({ by, total, aprov }) {
+    const meta = CONTRATO.meta || total;
+    const fim = CONTRATO.fim ? new Date(CONTRATO.fim + "T23:59:59") : null;
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const tomorrow = new Date(today.getTime() + DAY);
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const d14 = new Date(today.getTime() - 13 * DAY);
+
+    // semanas: 12 janelas de 7 dias terminando hoje
+    weeks = Array.from({ length: 12 }, (_, i) => {
+      const end = new Date(tomorrow.getTime() - (11 - i) * 7 * DAY);
+      const start = new Date(end.getTime() - 7 * DAY);
+      return { start, end, label: start.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) };
+    });
+
+    const aguardVal = `status_inspecao = 'liberado_analise' AND (status_aprovacao IS NULL OR status_aprovacao <> 'aprovado')`;
+    const [aprov14, aprovAntesMes, weekA, weekV, aguard, oldest, semPossib, zeroXY, dupl] = await Promise.all([
+      qEdit ? count(q, `${SQL.aprovado} AND ${qEdit} >= ${ts(d14)}`) : null,
+      qEdit ? count(q, `${SQL.aprovado} AND ${qEdit} < ${ts(monthStart)}`) : null,
+      qEdit ? Promise.all(weeks.map((w) => count(q, `${SQL.aprovado} AND ${between(qEdit, w.start, w.end)}`))) : weeks.map(() => null),
+      vCreate ? Promise.all(weeks.map((w) => count(vist, between(vCreate, w.start, w.end)))) : weeks.map(() => null),
+      count(q, aguardVal),
+      qEdit ? q.queryFeatures({
+        where: "status_inspecao IN ('pendente','liberado_inspecao','impedimento','liberado_analise')",
+        groupByFieldsForStatistics: ["status_inspecao"],
+        outStatistics: [{ statisticType: "min", onStatisticField: qEdit, outStatisticFieldName: "mais_antigo" }],
+      }).then(({ features }) => Object.fromEntries(features.map((f) => [f.attributes.status_inspecao, f.attributes.mais_antigo]))).catch(() => ({})) : {},
+      q.getField("possibilidade_cadastro") ? count(q, `${SQL.aprovado} AND possibilidade_cadastro IS NULL`) : null,
+      q.queryFeatureCount({ geometry: { type: "extent", xmin: -1, ymin: -1, xmax: 1, ymax: 1, spatialReference: { wkid: 4326 } }, spatialRelationship: "intersects" }).catch(() => null),
+      q.getField("matricula") ? q.queryFeatures({
+        where: "matricula IS NOT NULL",
+        groupByFieldsForStatistics: ["matricula"],
+        having: `COUNT(${q.objectIdField}) > 1`,
+        outStatistics: [{ statisticType: "count", onStatisticField: q.objectIdField, outStatisticFieldName: "n" }],
+      }).then(({ features }) => features.length).catch(() => null) : null,
+    ]);
+    weeks.forEach((w, i) => { w.a = weekA[i]; w.v = weekV[i]; });
+
+    // 1. andamento
+    const pct = meta ? (aprov / meta) * 100 : 0;
+    const pctPrev = aprovAntesMes != null && meta ? (aprovAntesMes / meta) * 100 : null;
+    const delta = pctPrev != null ? pct - pctPrev : null;
+    $("#ex-and").innerHTML = `
+      <h3>Andamento do contrato</h3>
+      <b class="ex-num">${pct.toFixed(1).replace(".", ",")}<small>%</small></b>
+      <i class="ind-bar ex-bar"><i style="width:${Math.min(100, pct)}%"></i></i>
+      <p>${fmt(aprov)} de ${fmt(meta)} imóveis aprovados${CONTRATO.meta ? "" : " <span class='ex-note'>(meta = total do cadastro)</span>"}</p>
+      ${delta != null ? `<p class="ex-delta ${delta > 0 ? "up" : ""}">${delta >= 0 ? "▲ +" : "▼ "}${delta.toFixed(1).replace(".", ",")} pontos neste mês</p>` : ""}`;
+
+    // 2. previsão
+    const restante = Math.max(0, meta - aprov);
+    const ritmo = aprov14 != null ? aprov14 / 14 : null;
+    let prevHtml;
+    if (restante === 0) {
+      prevHtml = `<b class="ex-date">Concluído</b><span class="ex-badge ok">Meta atingida</span>`;
+    } else if (!ritmo) {
+      prevHtml = `<b class="ex-date">—</b><span class="ex-badge bad">${ritmo === 0 ? "Sem aprovações em 14 dias" : "Sem data de edição na camada"}</span>`;
+    } else {
+      const prevista = new Date(today.getTime() + Math.ceil(restante / ritmo) * DAY);
+      let badge = `<span class="ex-badge">Prazo do contrato não informado</span>`;
+      if (fim) {
+        const atraso = Math.round((prevista - fim) / DAY);
+        badge = atraso <= 0 ? `<span class="ex-badge ok">No prazo · ${-atraso} dias de folga</span>`
+          : atraso <= RISCO_DIAS ? `<span class="ex-badge warn">Em risco · ${atraso} dias após o prazo</span>`
+          : `<span class="ex-badge bad">Atrasado · ${atraso} dias após o prazo</span>`;
+      }
+      prevHtml = `<b class="ex-date">${fmtDate(prevista)}</b>${badge}`;
+    }
+    $("#ex-prev").innerHTML = `<h3>Previsão de término</h3>${prevHtml}
+      <p>${fim ? `Prazo: ${fmtDate(fim)} · ` : ""}faltam ${fmt(restante)} imóveis</p>`;
+
+    // ritmo necessário x atual
+    const diasAteFim = fim ? Math.max(1, Math.ceil((fim - today) / DAY)) : null;
+    const necessario = diasAteFim ? restante / diasAteFim : null;
+    const okRitmo = necessario != null && ritmo != null ? ritmo >= necessario : null;
+    $("#ex-ritmo").innerHTML = `
+      <h3>Ritmo de aprovação</h3>
+      <b class="ex-num">${ritmo != null ? fmt(Math.round(ritmo)) : "—"}<small> /dia</small></b>
+      <p>média dos últimos 14 dias</p>
+      ${necessario != null ? `<p class="ex-delta ${okRitmo ? "up" : "down"}">Necessário: ${fmt(Math.ceil(necessario))}/dia para cumprir o prazo</p>` : `<p class="ex-note">Informe o prazo para ver o ritmo necessário</p>`}`;
+
+    // 3. gráfico
+    drawChart();
+    if (!chartObs) { chartObs = new ResizeObserver(drawChart); chartObs.observe($("#ex-fig")); }
+
+    // 4. gargalo
+    const etapas = [
+      { k: "pendente", t: "Pendente", n: by.pendente ?? 0, c: "#f26d6d" },
+      { k: "liberado_inspecao", t: "Em campo", n: by.liberado_inspecao ?? 0, c: "#5aa9f5" },
+      { k: "impedimento", t: "Impedimento", n: by.impedimento ?? 0, c: "#f59e4b" },
+      { k: "liberado_analise", t: "Aguardando validação", n: aguard ?? by.liberado_analise ?? 0, c: "#f2c94c" },
+    ];
+    const soma = etapas.reduce((s, e) => s + e.n, 0) + aprov || 1;
+    const g = [...etapas].sort((a, b) => b.n - a.n)[0];
+    const gDias = days(oldest[g.k]);
+    const onde = { pendente: "na liberação para campo", liberado_inspecao: "na execução em campo", impedimento: "na resolução de impedimentos", liberado_analise: "na validação do escritório" }[g.k];
+    $("#ex-gargalo").innerHTML = `
+      <h2>Onde está o gargalo</h2>
+      <p class="ex-sentence">O maior acúmulo está <b style="color:${g.c}">${onde}</b>: ${fmt(g.n)} imóveis${gDias ? `, o mais antigo parado há ${gDias} dias` : ""}.</p>
+      <div class="ex-funnel">${[...etapas, { t: "Aprovado", n: aprov, c: "#4fd18b" }].map((e) => `<i title="${esc(e.t)}: ${fmt(e.n)}" style="flex:${Math.max(e.n, soma * 0.01)};background:${e.c}"></i>`).join("")}</div>
+      <ul class="ex-steps">${[...etapas, { t: "Aprovado", n: aprov, c: "#4fd18b" }].map((e) => `<li><i style="background:${e.c}"></i>${esc(e.t)}<b>${fmt(e.n)}</b></li>`).join("")}</ul>`;
+
+    // 5. risco na medição
+    const riscos = [
+      ["Aprovados sem possibilidade de cadastro", semPossib],
+      ["Localização inválida (0,0)", zeroXY],
+      ["Matrículas duplicadas", dupl],
+    ].filter(([, n]) => n != null);
+    const totRisco = riscos.reduce((s, [, n]) => s + n, 0);
+    $("#ex-risco").innerHTML = `
+      <h2>Risco na medição</h2>
+      <b class="ex-num ${totRisco ? "red" : "green"}">${fmt(totRisco)}</b>
+      <p>${totRisco ? "registros com dados a corrigir antes da medição" : "nenhuma inconsistência encontrada"}</p>
+      <ul class="ex-steps">${riscos.map(([t, n]) => `<li>${esc(t)}<b class="${n ? "red" : ""}">${fmt(n)}</b></li>`).join("")}</ul>`;
   }
 
   const safeLoad = () => load().catch((err) => {
