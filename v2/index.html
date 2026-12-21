@@ -1,36 +1,36 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PC 398 · Cadastro Comercial</title>
+  <title>PC 398 Â· Cadastro Comercial</title>
   <link rel="icon" href="logo.png">
   <link rel="preconnect" href="https://js.arcgis.com">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="app.css?v=3">
+  <link rel="stylesheet" href="app.css?v=4">
   <script type="module" src="https://js.arcgis.com/5.2/"></script>
 </head>
 <body>
   <div id="splash">
     <img src="logo.png" alt="Effico Saneamento">
-    <p id="splash-msg">Conectando ao ArcGIS…</p>
+    <p id="splash-msg">Conectando ao ArcGISâ€¦</p>
   </div>
 
   <header class="top">
-    <a class="brand" href="#home" aria-label="Início">
+    <a class="brand" href="#home" aria-label="InÃ­cio">
       <img src="logo.png" alt="Effico Saneamento">
       <span>
         <strong>Cadastro Comercial</strong>
-        <small>PC 398 · Performance EMBASA</small>
+        <small>PC 398 Â· Performance EMBASA</small>
       </span>
     </a>
-    <nav class="tabs" aria-label="Páginas">
+    <nav class="tabs" aria-label="PÃ¡ginas">
       <a href="#home" data-route="home">Home</a>
-      <a href="#programacao" data-route="programacao">Programação</a>
-      <a href="#edicao" data-route="edicao">Edição</a>
-      <a href="#validacao" data-route="validacao">Validação</a>
+      <a href="#programacao" data-route="programacao">ProgramaÃ§Ã£o</a>
+      <a href="#edicao" data-route="edicao">EdiÃ§Ã£o</a>
+      <a href="#validacao" data-route="validacao">ValidaÃ§Ã£o</a>
       <a href="#indicadores" data-route="indicadores">Indicadores</a>
     </nav>
     <div class="user">
@@ -46,19 +46,19 @@
         <h1>Resumo do cadastro</h1>
         <p class="muted">Toque num indicador para destacar no mapa.</p>
         <div class="kpis" id="kpis"></div>
-        <h2>Por status da inspeção</h2>
+        <h2>Por status da inspeÃ§Ã£o</h2>
         <div class="bars" id="bars"></div>
         <p class="muted small" id="home-updated"></p>
       </section>
 
-      <!-- PROGRAMAÇÃO -->
+      <!-- PROGRAMAÃ‡ÃƒO -->
       <section data-page="programacao">
-        <h1>Programação</h1>
+        <h1>ProgramaÃ§Ã£o</h1>
         <form id="f-prog" class="filters">
           <label>Cadastrista<select name="cadastrista"><option value="">Todos</option></select></label>
           <label>Quadra<select name="quadra"><option value="">Todas</option></select></label>
           <label>Status<select name="status_inspecao"><option value="">Todos</option></select></label>
-          <label>Matrícula<input name="matricula" inputmode="numeric" autocomplete="off" placeholder="Digite a matrícula"></label>
+          <label>MatrÃ­cula<input name="matricula" inputmode="numeric" autocomplete="off" placeholder="Digite a matrÃ­cula"></label>
           <div class="row">
             <button type="submit" class="primary">Aplicar filtro</button>
             <button type="button" id="btn-limpar">Limpar</button>
@@ -68,9 +68,9 @@
         <ul class="list" id="prog-list"></ul>
       </section>
 
-      <!-- EDIÇÃO -->
+      <!-- EDIÃ‡ÃƒO -->
       <section data-page="edicao">
-        <h1>Edição</h1>
+        <h1>EdiÃ§Ã£o</h1>
         <div class="seg" role="tablist" id="ed-tabs">
           <button type="button" data-tool="editor" class="on">Editar</button>
           <button type="button" data-tool="camadas">Camadas</button>
@@ -80,11 +80,11 @@
         <div id="ed-host" class="tool-host"></div>
       </section>
 
-      <!-- VALIDAÇÃO -->
+      <!-- VALIDAÃ‡ÃƒO -->
       <section data-page="validacao">
-        <h1>Validação</h1>
+        <h1>ValidaÃ§Ã£o</h1>
         <p class="muted">Finalizados e impedidos com possibilidade de cadastro informada.</p>
-        <input id="val-busca" class="search" type="search" placeholder="Filtrar por matrícula ou cadastrista" autocomplete="off">
+        <input id="val-busca" class="search" type="search" placeholder="Filtrar por matrÃ­cula ou cadastrista" autocomplete="off">
         <p class="count" id="val-count"></p>
         <ul class="list" id="val-list"></ul>
       </section>
@@ -97,7 +97,7 @@
   </main>
 
   <div id="toast" role="status" aria-live="polite"></div>
-  <!-- Ao publicar mudanças, aumente o ?v= aqui e em app.js (VERSION) para o navegador não usar arquivos antigos -->
-  <script type="module" src="app.js?v=3"></script>
+  <!-- Ao publicar mudanÃ§as, aumente o ?v= aqui e em app.js (VERSION) para o navegador nÃ£o usar arquivos antigos -->
+  <script type="module" src="app.js?v=4"></script>
 </body>
 </html>

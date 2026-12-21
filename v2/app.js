@@ -1,7 +1,7 @@
-// PC 398 · Cadastro Comercial — app próprio (ArcGIS Maps SDK for JavaScript 5.2, via CDN)
+﻿// PC 398 Â· Cadastro Comercial â€” app prÃ³prio (ArcGIS Maps SDK for JavaScript 5.2, via CDN)
 // Login: OAuth do ArcGIS Online (mesmo Client ID registrado para o GitHub Pages).
 
-const VERSION = 3; // manter igual ao ?v= do index.html
+const VERSION = 4; // manter igual ao ?v= do index.html
 
 const CFG = {
   portal: "https://efficoutilities.maps.arcgis.com",
@@ -12,7 +12,7 @@ const CFG = {
   dashboardUrl: "https://efficoutilities.maps.arcgis.com/apps/dashboards/a3aa92e281354c3484a7d139a3f2ddb5",
 };
 
-// Regras de negócio herdadas das "data views" do Experience Builder
+// Regras de negÃ³cio herdadas das "data views" do Experience Builder
 const SQL = {
   pendente: "status_inspecao = 'pendente'",
   liberado: "status_inspecao = 'liberado_inspecao'",
@@ -44,13 +44,13 @@ const state = {
   mapEl: null,
   lyr: null,       // camada do cadastro dentro do mapa (recebe os filtros)
   baseDef: "",     // definitionExpression original da camada no web map
-  q: null,         // camada só para consultas (não é afetada pelos filtros do mapa)
+  q: null,         // camada sÃ³ para consultas (nÃ£o Ã© afetada pelos filtros do mapa)
   vist: null,
   loaded: {},
   activeKpi: null,
 };
 
-// ---------- autenticação ----------
+// ---------- autenticaÃ§Ã£o ----------
 async function signIn(OAuthInfo, esriId) {
   const info = new OAuthInfo({ appId: CFG.appId, portalUrl: CFG.portal, popup: false });
   esriId.registerOAuthInfos([info]);
@@ -60,16 +60,16 @@ async function signIn(OAuthInfo, esriId) {
   } catch {
     const h = location.hash.slice(1);
     if (ROUTES.includes(h)) sessionStorage.setItem(ROUTE_KEY, h);
-    splash("Redirecionando para o login do ArcGIS…");
-    return esriId.getCredential(sharing); // redireciona a página
+    splash("Redirecionando para o login do ArcGISâ€¦");
+    return esriId.getCredential(sharing); // redireciona a pÃ¡gina
   }
 }
 
-// ---------- domínio / rótulos ----------
+// ---------- domÃ­nio / rÃ³tulos ----------
 function labelOf(field, value) {
   const f = state.q?.getField?.(field);
   const cv = f?.domain?.codedValues?.find((c) => c.code === value);
-  return cv ? cv.name : value ?? "—";
+  return cv ? cv.name : value ?? "â€”";
 }
 
 function setMapFilter(where) {
@@ -89,7 +89,7 @@ async function openFeature(oid) {
   const src = state.lyr || state.q;
   const { features } = await src.queryFeatures({ objectIds: [oid], outFields: ["*"], returnGeometry: true });
   const g = features[0];
-  if (!g?.geometry) return toast("Feição sem localização.");
+  if (!g?.geometry) return toast("FeiÃ§Ã£o sem localizaÃ§Ã£o.");
   const loc = g.geometry.type === "point" ? g.geometry : g.geometry.extent?.center;
   await state.mapEl.goTo({ target: g.geometry, zoom: Math.max(state.mapEl.zoom || 0, 19) });
   state.mapEl.openPopup({ features: [g], location: loc });
@@ -98,9 +98,9 @@ async function openFeature(oid) {
 
 function itemHtml(a, subFields) {
   const st = a.status_inspecao;
-  const sub = subFields.map((f) => a[f]).filter((v) => v != null && v !== "").map(esc).join(" · ");
+  const sub = subFields.map((f) => a[f]).filter((v) => v != null && v !== "").map(esc).join(" Â· ");
   return `<li><button type="button" data-oid="${esc(a[state.q.objectIdField])}">
-    <strong>Mat. ${esc(a.matricula ?? "—")}</strong>
+    <strong>Mat. ${esc(a.matricula ?? "â€”")}</strong>
     <span class="tag ${esc(st)}">${esc(labelOf("status_inspecao", st))}</span>
     <small>${sub || "&nbsp;"}</small></button></li>`;
 }
@@ -108,7 +108,7 @@ function itemHtml(a, subFields) {
 function bindList(ul) {
   ul.addEventListener("click", (e) => {
     const b = e.target.closest("button[data-oid]");
-    if (b) openFeature(Number(b.dataset.oid)).catch((err) => toast("Não foi possível abrir: " + err.message));
+    if (b) openFeature(Number(b.dataset.oid)).catch((err) => toast("NÃ£o foi possÃ­vel abrir: " + err.message));
   });
 }
 
@@ -116,9 +116,9 @@ function bindList(ul) {
 const KPIS = [
   { key: "vistorias", label: "Total de vistorias", wide: true },
   { key: "pendente", label: "Cadastros pendentes" },
-  { key: "liberado", label: "Liberados p/ inspeção" },
+  { key: "liberado", label: "Liberados p/ inspeÃ§Ã£o" },
   { key: "impedimento", label: "Com impedimento" },
-  { key: "validacao", label: "Em validação" },
+  { key: "validacao", label: "Em validaÃ§Ã£o" },
   { key: "aprovado", label: "Aprovados" },
 ];
 
@@ -150,16 +150,16 @@ async function loadHome() {
       put("impedimento", by.impedimento); put("validacao", by.liberado_analise);
       const total = rows.reduce((s, r) => s + r.n, 0) || 1;
       rows.sort((a, b) => b.n - a.n);
-      $("#bars").innerHTML = rows.map((r) => `<div class="bar"><div><span>${esc(labelOf("status_inspecao", r.v))}</span><b>${fmt(r.n)} · ${Math.round((r.n / total) * 100)}%</b></div><i style="--w:${((r.n / total) * 100).toFixed(1)}%"></i></div>`).join("") || `<p class="empty">Sem registros.</p>`;
+      $("#bars").innerHTML = rows.map((r) => `<div class="bar"><div><span>${esc(labelOf("status_inspecao", r.v))}</span><b>${fmt(r.n)} Â· ${Math.round((r.n / total) * 100)}%</b></div><i style="--w:${((r.n / total) * 100).toFixed(1)}%"></i></div>`).join("") || `<p class="empty">Sem registros.</p>`;
     }),
   ];
   const res = await Promise.allSettled(jobs);
   const fail = res.find((r) => r.status === "rejected");
-  if (fail) toast("Alguns indicadores não carregaram: " + (fail.reason?.message || fail.reason));
-  $("#home-updated").textContent = "Atualizado às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  if (fail) toast("Alguns indicadores nÃ£o carregaram: " + (fail.reason?.message || fail.reason));
+  $("#home-updated").textContent = "Atualizado Ã s " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 }
 
-// ---------- PROGRAMAÇÃO ----------
+// ---------- PROGRAMAÃ‡ÃƒO ----------
 async function distinct(field) {
   const { features } = await state.q.queryFeatures({ where: `${field} IS NOT NULL`, outFields: [field], returnDistinctValues: true, returnGeometry: false, orderByFields: [field] });
   return features.map((f) => f.attributes[field]);
@@ -194,14 +194,14 @@ async function loadProgramacao() {
     const where = parts.join(" AND ") || "1=1";
     state.activeKpi = null; $$(".kpi").forEach((x) => x.classList.remove("on"));
     setMapFilter(parts.length ? where : "");
-    $("#prog-count").textContent = "Consultando…";
+    $("#prog-count").textContent = "Consultandoâ€¦";
     try {
       const [n, { features }] = await Promise.all([
         state.q.queryFeatureCount({ where }),
         state.q.queryFeatures({ where, outFields: [state.q.objectIdField, "matricula", "quadra", "status_inspecao", "cadastrista"].filter((f) => state.q.getField(f)), returnGeometry: false, orderByFields: ["matricula"], num: 200 }),
       ]);
-      $("#prog-count").textContent = `${fmt(n)} imóve${n === 1 ? "l" : "is"}${n > 200 ? " · mostrando 200" : ""}`;
-      ul.innerHTML = features.map((f) => itemHtml(f.attributes, ["quadra", "cadastrista"])).join("") || `<li class="empty">Nenhum imóvel com esses filtros.</li>`;
+      $("#prog-count").textContent = `${fmt(n)} imÃ³ve${n === 1 ? "l" : "is"}${n > 200 ? " Â· mostrando 200" : ""}`;
+      ul.innerHTML = features.map((f) => itemHtml(f.attributes, ["quadra", "cadastrista"])).join("") || `<li class="empty">Nenhum imÃ³vel com esses filtros.</li>`;
       if (parts.length) zoomTo(where);
     } catch (err) {
       $("#prog-count").textContent = "";
@@ -212,7 +212,7 @@ async function loadProgramacao() {
   $("#btn-limpar").addEventListener("click", () => { form.reset(); run(); });
 }
 
-// ---------- EDIÇÃO ----------
+// ---------- EDIÃ‡ÃƒO ----------
 const TOOLS = { editor: "arcgis-editor", camadas: "arcgis-layer-list", legenda: "arcgis-legend", basemap: "arcgis-basemap-gallery" };
 function showTool(name) {
   const host = $("#ed-host");
@@ -231,11 +231,11 @@ function loadEdicao() {
   showTool("editor");
 }
 
-// ---------- VALIDAÇÃO ----------
+// ---------- VALIDAÃ‡ÃƒO ----------
 async function loadValidacao() {
   const ul = $("#val-list");
   bindList(ul);
-  $("#val-count").textContent = "Carregando…";
+  $("#val-count").textContent = "Carregandoâ€¦";
   const fields = [state.q.objectIdField, "matricula", "status_inspecao", "cadastrista", "possibilidade_cadastro", "quadra"].filter((f) => state.q.getField(f));
   try {
     const { features } = await state.q.queryFeatures({ where: SQL.finalizados, outFields: fields, returnGeometry: false, orderByFields: ["matricula"], num: 1000 });
@@ -244,13 +244,13 @@ async function loadValidacao() {
       const t = $("#val-busca").value.trim().toLowerCase();
       const list = t ? rows.filter((a) => `${a.matricula} ${a.cadastrista ?? ""}`.toLowerCase().includes(t)) : rows;
       $("#val-count").textContent = `${fmt(list.length)} para validar`;
-      ul.innerHTML = list.slice(0, 300).map((a) => itemHtml(a, ["cadastrista", "quadra"])).join("") || `<li class="empty">Nada pendente de validação.</li>`;
+      ul.innerHTML = list.slice(0, 300).map((a) => itemHtml(a, ["cadastrista", "quadra"])).join("") || `<li class="empty">Nada pendente de validaÃ§Ã£o.</li>`;
     };
     $("#val-busca").addEventListener("input", render);
     render();
   } catch (err) {
     $("#val-count").textContent = "";
-    toast("Erro ao carregar validações: " + err.message);
+    toast("Erro ao carregar validaÃ§Ãµes: " + err.message);
   }
 }
 
@@ -258,7 +258,7 @@ async function loadValidacao() {
 async function loadIndicadores() {
   const { mount } = await import(`./indicadores.js?v=${VERSION}`);
   state.ind = await mount($("#dash-host"), {
-    q: state.q, vist: state.vist, cadastroUrl: CFG.cadastroUrl,
+    q: state.q, vist: state.vist, cadastroUrl: CFG.cadastroUrl, webmapId: CFG.webmapId,
     labelOf, esc, fmt, SQL, toast,
   });
 }
@@ -280,13 +280,13 @@ function route() {
     state.loaded[r] = true;
     Promise.resolve().then(() => LOADERS[r]()).catch((err) => {
       console.error(err);
-      state.loaded[r] = false; // permite tentar de novo ao voltar à página
-      toast("Erro ao abrir a página: " + err.message);
+      state.loaded[r] = false; // permite tentar de novo ao voltar Ã  pÃ¡gina
+      toast("Erro ao abrir a pÃ¡gina: " + err.message);
     });
   }
 }
 
-// ---------- início ----------
+// ---------- inÃ­cio ----------
 async function main() {
   const [OAuthInfo, esriId, esriConfig, Portal, FeatureLayer] = await $arcgis.import([
     "@arcgis/core/identity/OAuthInfo.js",
@@ -306,7 +306,7 @@ async function main() {
   const portal = new Portal({ url: CFG.portal, authMode: "immediate" });
   portal.load().then(() => { $("#user-name").textContent = portal.user?.fullName || portal.user?.username || ""; }).catch(() => {});
 
-  splash("Carregando mapa e dados…");
+  splash("Carregando mapa e dadosâ€¦");
   state.q = new FeatureLayer({ url: CFG.cadastroUrl });
   state.vist = new FeatureLayer({ url: CFG.vistoriasUrl });
 
@@ -326,7 +326,7 @@ async function main() {
   await mapEl.map.loadAll().catch(() => {});
   state.lyr = mapEl.map.allLayers.find((l) => l.type === "feature" && l.url && l.url.includes("service_2e4de85cff0344edb0c7072974c21cec") && Number(l.layerId) === 0) || null;
   state.baseDef = state.lyr?.definitionExpression || "";
-  if (!state.lyr) toast("Camada CADASTRO COMERCIAL não encontrada no mapa; filtros do mapa desativados.");
+  if (!state.lyr) toast("Camada CADASTRO COMERCIAL nÃ£o encontrada no mapa; filtros do mapa desativados.");
 
   window.addEventListener("hashchange", route);
   route();
@@ -335,5 +335,5 @@ async function main() {
 
 main().catch((err) => {
   console.error(err);
-  splash("Não foi possível abrir o sistema: " + (err?.message || err));
+  splash("NÃ£o foi possÃ­vel abrir o sistema: " + (err?.message || err));
 });

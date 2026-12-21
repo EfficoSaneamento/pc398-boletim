@@ -122,34 +122,18 @@ export async function mount(host, ctx) {
   }).then(({ features }) => features.map((f) => ({ ...f.attributes, n: f.attributes.n ?? f.attributes.N ?? 0 })));
 
   // ---------- mapa ----------
+  // Mesmo web map de cadastro do sistema (simbologia e extensão salvas nele)
   const mapEl = document.createElement("arcgis-map");
-  mapEl.basemap = "dark-gray-vector";
-  mapEl.innerHTML = `<arcgis-zoom slot="top-left"></arcgis-zoom>`;
+  mapEl.itemId = ctx.webmapId;
+  mapEl.innerHTML = `
+    <arcgis-zoom slot="top-left"></arcgis-zoom>
+    <arcgis-home slot="top-left"></arcgis-home>
+    <arcgis-expand slot="top-right" expanded expand-tooltip="Legenda">
+      <arcgis-legend></arcgis-legend>
+    </arcgis-expand>`;
   $("#ind-map").append(mapEl);
-  let mapLyr = null;
-  const initMap = async () => {
-    const [FeatureLayer] = await $arcgis.import(["@arcgis/core/layers/FeatureLayer.js"]);
-    await mapEl.viewOnReady();
-    mapLyr = new FeatureLayer({ url: ctx.cadastroUrl, outFields: ["*"] });
-    await mapLyr.load();
-    const poly = mapLyr.geometryType === "polygon";
-    const sym = (c) => poly
-      ? { type: "simple-fill", color: c + "cc", outline: { color: c, width: 0.6 } }
-      : { type: "simple-marker", color: c, size: 7, outline: { color: [15, 25, 22, 0.8], width: 0.6 } };
-    mapLyr.renderer = {
-      type: "unique-value",
-      field: "status_inspecao",
-      defaultSymbol: sym(OTHER),
-      defaultLabel: "Outros",
-      uniqueValueInfos: STATUS.map((s) => ({ value: s.v, label: nameOf(s.v), symbol: sym(s.color) })),
-    };
-    mapEl.map.add(mapLyr);
-    const { extent } = await q.queryExtent({ where: "1=1" });
-    if (extent) await mapEl.goTo(extent.expand(1.1));
-  };
-  initMap().catch((err) => { $("#ind-map").innerHTML = `<p class="ind-empty">Mapa indisponível: ${esc(err.message)}</p>`; });
-  $("#ind-legend").innerHTML = [...STATUS.map((s) => [s.color, nameOf(s.v)]), [OTHER, "Outros"]]
-    .map(([c, l]) => `<span><i style="background:${c}"></i>${esc(l)}</span>`).join("");
+  mapEl.viewOnReady().catch((err) => { $("#ind-map").innerHTML = `<p class="ind-empty">Mapa indisponível: ${esc(err.message)}</p>`; });
+  $("#ind-legend").hidden = true;
 
   // ---------- pede atenção ----------
   let attRows = [], attOrder = "tipo";
@@ -215,7 +199,7 @@ export async function mount(host, ctx) {
       return { st: a.status_inspecao, mat: a.matricula, quadra: a.quadra, cad: a.cadastrista, d: qEdit ? days(a[qEdit]) : null };
     });
     renderAtt();
-    $("#ind-map-sub").textContent = `${fmt(total)} imóveis · cor = status da inspeção`;
+    $("#ind-map-sub").textContent = `${fmt(total)} imóveis no cadastro`;
 
     // equipe
     const people = {};
@@ -256,7 +240,7 @@ export async function mount(host, ctx) {
     $("#ind-tick").innerHTML = `${items}   •   ${items}`;
 
     $("#ind-upd").textContent = "atualizado " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-    mapLyr?.refresh();
+    mapEl.map?.allLayers?.forEach((l) => l.refresh?.());
   }
 
   const safeLoad = () => load().catch((err) => {
