@@ -253,13 +253,12 @@ async function loadValidacao() {
 }
 
 // ---------- INDICADORES ----------
-function loadIndicadores() {
-  const host = $("#dash-host");
-  $("#dash-link").href = CFG.dashboardUrl;
-  const f = document.createElement("iframe");
-  f.title = "Painel de indicadores";
-  f.src = CFG.dashboardUrl;
-  host.append(f);
+async function loadIndicadores() {
+  const { mount } = await import("./indicadores.js");
+  state.ind = await mount($("#dash-host"), {
+    q: state.q, vist: state.vist, cadastroUrl: CFG.cadastroUrl,
+    labelOf, esc, fmt, SQL, toast,
+  });
 }
 
 // ---------- roteamento ----------
@@ -270,9 +269,11 @@ function route() {
   $$(".tabs a").forEach((a) => a.classList.toggle("on", a.dataset.route === r));
   $$(".panel section").forEach((s) => s.classList.toggle("on", s.dataset.page === r));
   const dash = r === "indicadores";
+  document.body.classList.toggle("tv", dash);
   $(".shell").classList.toggle("wide", dash);
   $("#dash-host").hidden = !dash;
   $("#map-host").hidden = dash;
+  if (state.ind) dash ? state.ind.resume() : state.ind.pause();
   if (!state.loaded[r]) {
     state.loaded[r] = true;
     Promise.resolve(LOADERS[r]()).catch((err) => toast(err.message));
