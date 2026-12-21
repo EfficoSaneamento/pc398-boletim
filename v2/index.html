@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PC 398 · Cadastro Comercial</title>
+  <link rel="icon" href="logo.png">
+  <link rel="preconnect" href="https://js.arcgis.com">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="app.css">
+  <script type="module" src="https://js.arcgis.com/5.2/"></script>
+</head>
+<body>
+  <div id="splash">
+    <img src="logo.png" alt="Effico Saneamento">
+    <p id="splash-msg">Conectando ao ArcGIS…</p>
+  </div>
+
+  <header class="top">
+    <a class="brand" href="#home" aria-label="Início">
+      <img src="logo.png" alt="Effico Saneamento">
+      <span>
+        <strong>Cadastro Comercial</strong>
+        <small>PC 398 · Performance EMBASA</small>
+      </span>
+    </a>
+    <nav class="tabs" aria-label="Páginas">
+      <a href="#home" data-route="home">Home</a>
+      <a href="#programacao" data-route="programacao">Programação</a>
+      <a href="#edicao" data-route="edicao">Edição</a>
+      <a href="#validacao" data-route="validacao">Validação</a>
+      <a href="#indicadores" data-route="indicadores">Indicadores</a>
+    </nav>
+    <div class="user">
+      <span id="user-name"></span>
+      <button id="btn-sair" type="button">Sair</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <aside class="panel" id="panel">
+      <!-- HOME -->
+      <section data-page="home">
+        <h1>Resumo do cadastro</h1>
+        <p class="muted">Toque num indicador para destacar no mapa.</p>
+        <div class="kpis" id="kpis"></div>
+        <h2>Por status da inspeção</h2>
+        <div class="bars" id="bars"></div>
+        <p class="muted small" id="home-updated"></p>
+      </section>
+
+      <!-- PROGRAMAÇÃO -->
+      <section data-page="programacao">
+        <h1>Programação</h1>
+        <form id="f-prog" class="filters">
+          <label>Cadastrista<select name="cadastrista"><option value="">Todos</option></select></label>
+          <label>Quadra<select name="quadra"><option value="">Todas</option></select></label>
+          <label>Status<select name="status_inspecao"><option value="">Todos</option></select></label>
+          <label>Matrícula<input name="matricula" inputmode="numeric" autocomplete="off" placeholder="Digite a matrícula"></label>
+          <div class="row">
+            <button type="submit" class="primary">Aplicar filtro</button>
+            <button type="button" id="btn-limpar">Limpar</button>
+          </div>
+        </form>
+        <p class="count" id="prog-count"></p>
+        <ul class="list" id="prog-list"></ul>
+      </section>
+
+      <!-- EDIÇÃO -->
+      <section data-page="edicao">
+        <h1>Edição</h1>
+        <div class="seg" role="tablist" id="ed-tabs">
+          <button type="button" data-tool="editor" class="on">Editar</button>
+          <button type="button" data-tool="camadas">Camadas</button>
+          <button type="button" data-tool="legenda">Legenda</button>
+          <button type="button" data-tool="basemap">Mapa base</button>
+        </div>
+        <div id="ed-host" class="tool-host"></div>
+      </section>
+
+      <!-- VALIDAÇÃO -->
+      <section data-page="validacao">
+        <h1>Validação</h1>
+        <p class="muted">Finalizados e impedidos com possibilidade de cadastro informada.</p>
+        <input id="val-busca" class="search" type="search" placeholder="Filtrar por matrícula ou cadastrista" autocomplete="off">
+        <p class="count" id="val-count"></p>
+        <ul class="list" id="val-list"></ul>
+      </section>
+    </aside>
+
+    <div class="stage">
+      <div id="map-host" class="map-host"></div>
+      <div id="dash-host" class="dash-host" hidden>
+        <div class="dash-bar">
+          <span>Painel de indicadores</span>
+          <a id="dash-link" target="_blank" rel="noopener">Abrir em nova aba ↗</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
