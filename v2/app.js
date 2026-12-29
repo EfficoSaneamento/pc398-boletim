@@ -1,7 +1,7 @@
 // PC 398 · Cadastro Comercial — app próprio (ArcGIS Maps SDK for JavaScript 5.2, via CDN)
 // Login: OAuth do ArcGIS Online (mesmo Client ID registrado para o GitHub Pages).
 
-const VERSION = 6; // manter igual ao ?v= do index.html
+const VERSION = 7; // manter igual ao ?v= do index.html
 
 const CFG = {
   portal: "https://efficoutilities.maps.arcgis.com",
@@ -259,7 +259,7 @@ async function loadIndicadores() {
   const { mount } = await import(`./indicadores.js?v=${VERSION}`);
   state.ind = await mount($("#dash-host"), {
     q: state.q, vist: state.vist, cadastroUrl: CFG.cadastroUrl, webmapId: CFG.webmapId,
-    labelOf, esc, fmt, SQL, toast,
+    labelOf, esc, fmt, SQL, toast, version: VERSION,
   });
 }
 

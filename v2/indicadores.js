@@ -43,7 +43,9 @@ export async function mount(host, ctx) {
     <section class="ind-kpis" id="ind-kpis"></section>
 
     <div class="ind-screens">
-      <section class="ind-screen ind-exec on" data-s="exec">
+      <section class="ind-screen ind-valor on" data-s="valor"><div id="valor-root" class="vl"></div></section>
+
+      <section class="ind-screen ind-exec" data-s="exec">
         <div class="ex-top">
           <article class="ind-card ex-big" id="ex-and"></article>
           <article class="ind-card ex-big" id="ex-prev"></article>
@@ -111,7 +113,7 @@ export async function mount(host, ctx) {
   const show = (i) => {
     cur = (i + screens.length) % screens.length;
     screens.forEach((s, k) => s.classList.toggle("on", k === cur));
-    host.querySelector(".ind").classList.toggle("exec", screens[cur].dataset.s === "exec");
+    host.querySelector(".ind").classList.toggle("exec", ["exec", "valor"].includes(screens[cur].dataset.s));
     host.querySelectorAll("#ind-dots button").forEach((b, k) => b.classList.toggle("on", k === cur));
   };
   const arm = () => { clearInterval(rotTimer); if (rotating) rotTimer = setInterval(() => show(cur + 1), ROTATE_MS); };
@@ -425,12 +427,19 @@ export async function mount(host, ctx) {
     $("#ind-upd").textContent = "erro ao atualizar";
     ctx.toast("Indicadores: " + err.message);
   });
-  await safeLoad();
-  const dataTimer = setInterval(safeLoad, REFRESH_MS);
+  // tela "Geração de Valor" (tabelas consolidadas do serviço auxiliar)
+  let valor = null;
+  const valorReady = import(`./valor.js?v=${ctx.version}`)
+    .then(({ mountValor }) => mountValor($("#valor-root"), ctx))
+    .then((v) => { valor = v; })
+    .catch((err) => { console.error(err); $("#valor-root").innerHTML = `<p class="ind-empty">Geração de valor indisponível: ${esc(err.message)}</p>`; });
+
+  await Promise.all([safeLoad(), valorReady]);
+  const dataTimer = setInterval(() => { safeLoad(); valor?.refresh(); }, REFRESH_MS);
 
   return {
     pause() { clearInterval(rotTimer); },
-    resume() { arm(); safeLoad(); },
-    destroy() { clearInterval(clockTimer); clearInterval(dataTimer); clearInterval(rotTimer); },
+    resume() { arm(); safeLoad(); valor?.refresh(); },
+    destroy() { clearInterval(clockTimer); clearInterval(dataTimer); clearInterval(rotTimer); valor?.destroy(); },
   };
 }
