@@ -77,17 +77,15 @@ export async function mountValor(root, ctx) {
 
   // ---------- contador animado ----------
   let base = null, tRef = Date.now(), raf = 0, last = 0;
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const tick = (t) => {
     raf = requestAnimationFrame(tick);
-    if (!base || t - last < (reduce ? 1000 : 100)) return;
+    if (!base || t - last < 1000) return; // 1×/segundo, em reais inteiros (sem centavos girando)
     last = t;
     const s = (Date.now() - tRef) / 1000;
-    const el = $("#vl-live");
-    if (el) el.textContent = brl(base.impacto + base.seg * s);
-    const c = $("#vl-live-cust"), p = $("#vl-live-com");
-    if (c) c.textContent = brl(base.custoAcum + base.segCusto * s);
-    if (p) p.textContent = brl(base.comAcum + base.segCom * s);
+    const put = (sel, v) => { const el = $(sel); const txt = brl(Math.floor(v), 0); if (el && el.textContent !== txt) el.textContent = txt; };
+    put("#vl-live", base.impacto + base.seg * s);
+    put("#vl-live-cust", base.custoAcum + base.segCusto * s);
+    put("#vl-live-com", base.comAcum + base.segCom * s);
   };
   raf = requestAnimationFrame(tick);
 
@@ -161,9 +159,9 @@ export async function mountValor(root, ctx) {
     const segCusto = (k.custo_vaz_mes || 0) / (30 * 86400);
     base = { impacto: k.impacto_parcial || 0, seg, custoAcum: k.custo_acumulado || 0, comAcum: k.pot_com_acum || 0, segCusto, segCom: Math.max(0, seg - segCusto) };
     $("#vl-k2").innerHTML = `
-      <article class="vl-sec" style="--c:#ff5c5c"><h3>Custo acumulado vazamentos</h3><b id="vl-live-cust">${brl(base.custoAcum)}</b><p>Projeção desde a data de cadastro</p></article>
-      <article class="vl-sec" style="--c:#3ecf8e"><h3>Potencial comercial acumulado</h3><b id="vl-live-com">${brl(base.comAcum)}</b><p>Estimativa proporcional aos dias</p></article>
-      <article class="vl-sec vl-live" style="--c:#f5c542"><h3>Impacto acumulado estimado <i class="vl-dot"></i> ao vivo</h3><b id="vl-live">${brl(base.impacto)}</b><p>Custo dos vazamentos + comercial, subindo em tempo real</p></article>
+      <article class="vl-sec" style="--c:#ff5c5c"><h3>Custo acumulado vazamentos</h3><b id="vl-live-cust">${brl(Math.floor(base.custoAcum), 0)}</b><p>Projeção desde a data de cadastro</p></article>
+      <article class="vl-sec" style="--c:#3ecf8e"><h3>Potencial comercial acumulado</h3><b id="vl-live-com">${brl(Math.floor(base.comAcum), 0)}</b><p>Estimativa proporcional aos dias</p></article>
+      <article class="vl-sec vl-live" style="--c:#f5c542"><h3>Impacto acumulado estimado <i class="vl-dot"></i> ao vivo</h3><b id="vl-live">${brl(Math.floor(base.impacto), 0)}</b><p>Custo dos vazamentos + comercial, subindo em tempo real</p></article>
       <article class="vl-sec" style="--c:#cfd8d3"><h3>Taxa estimada / segundo</h3><b>${brl(seg, 3)}</b><p>${brl(seg * 3600)} por hora</p></article>
       <article class="vl-sec" style="--c:#cfd8d3"><h3>Crescimento estimado / dia</h3><b>${brl(k.cresc_dia || (k.pot_econ_mensal || 0) / 30)}</b><p>Potencial mensal ÷ 30 dias</p></article>`;
 

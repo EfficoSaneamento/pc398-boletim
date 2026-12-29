@@ -1,7 +1,7 @@
 // PC 398 · Cadastro Comercial — app próprio (ArcGIS Maps SDK for JavaScript 5.2, via CDN)
 // Login: OAuth do ArcGIS Online (mesmo Client ID registrado para o GitHub Pages).
 
-const VERSION = 7; // manter igual ao ?v= do index.html
+const VERSION = 8; // manter igual ao ?v= do index.html
 
 const CFG = {
   portal: "https://efficoutilities.maps.arcgis.com",
