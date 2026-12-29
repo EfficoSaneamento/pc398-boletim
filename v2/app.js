@@ -1,7 +1,7 @@
 // PC 398 · Cadastro Comercial — app próprio (ArcGIS Maps SDK for JavaScript 5.2, via CDN)
 // Login: OAuth do ArcGIS Online (mesmo Client ID registrado para o GitHub Pages).
 
-const VERSION = 5; // manter igual ao ?v= do index.html
+const VERSION = 6; // manter igual ao ?v= do index.html
 
 const CFG = {
   portal: "https://efficoutilities.maps.arcgis.com",
@@ -59,7 +59,7 @@ async function signIn(OAuthInfo, esriId) {
     return await esriId.checkSignInStatus(sharing);
   } catch {
     const h = location.hash.slice(1);
-    if (ROUTES.includes(h)) sessionStorage.setItem(ROUTE_KEY, h);
+    if (ROUTES.includes(h) || h === EXPORT_ROUTE) sessionStorage.setItem(ROUTE_KEY, h);
     splash("Redirecionando para o login do ArcGIS…");
     return esriId.getCredential(sharing); // redireciona a página
   }
@@ -286,6 +286,42 @@ function route() {
   }
 }
 
+// ---------- ferramenta escondida: baixar configuração de um Experience (#exportar-config) ----------
+const EXPORT_ROUTE = "exportar-config";
+const EXPORT_ITEM = "d132173546ed457589f7c23117b71777"; // Geração de Valor | PC 398
+
+async function exportConfig() {
+  const [esriRequest] = await $arcgis.import(["@arcgis/core/request.js"]);
+  const base = `${CFG.portal}/sharing/rest/content/items/${EXPORT_ITEM}`;
+  const box = $("#splash");
+  splash("Lendo a configuração do app Geração de Valor com o seu login…");
+  const tries = [
+    ["rascunho", `${base}/resources/config/config.json`],
+    ["publicado", `${base}/data`],
+  ];
+  let info = null, cfg = null, origem = "", erros = [];
+  try { info = (await esriRequest(base, { query: { f: "json" } })).data; } catch (e) { erros.push("item: " + e.message); }
+  for (const [nome, url] of tries) {
+    try {
+      const { data } = await esriRequest(url, { query: { f: "json" }, responseType: "json" });
+      if (data && !data.error && (data.pages || data.dataSources)) { cfg = data; origem = nome; break; }
+      erros.push(`${nome}: ${data?.error?.message || "resposta sem configuração"}`);
+    } catch (e) { erros.push(`${nome}: ${e.message}`); }
+  }
+  if (!cfg) {
+    splash(`Sem acesso à configuração (${erros.join(" · ")}). ${info?.owner ? "Dono do app: " + info.owner + "." : ""}`);
+    return;
+  }
+  const blob = new Blob([JSON.stringify({ _item: info, _origem: origem, config: cfg }, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "geracao-valor-config.json";
+  a.textContent = "Baixar configuração";
+  a.className = "export-btn";
+  splash(`Configuração encontrada (versão ${origem}${info?.owner ? ", dono: " + info.owner : ""}). Clique para baixar:`);
+  box.append(a);
+}
+
 // ---------- início ----------
 async function main() {
   const [OAuthInfo, esriId, esriConfig, Portal, FeatureLayer] = await $arcgis.import([
@@ -301,6 +337,7 @@ async function main() {
 
   const saved = sessionStorage.getItem(ROUTE_KEY);
   if (saved) { sessionStorage.removeItem(ROUTE_KEY); history.replaceState(null, "", location.pathname + "#" + saved); }
+  if (location.hash === "#" + EXPORT_ROUTE) return exportConfig();
 
   $("#btn-sair").addEventListener("click", () => { esriId.destroyCredentials(); location.replace(location.pathname); });
   const portal = new Portal({ url: CFG.portal, authMode: "immediate" });

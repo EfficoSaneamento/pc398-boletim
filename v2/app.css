@@ -296,3 +296,7 @@ body.tv .shell { height: 100%; }
   .ex-top { grid-template-columns: minmax(0, 1fr); }
 }
 @media (min-width: 700px) and (max-width: 1100px) { .ex-top { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* ferramenta escondida #exportar-config */
+#splash p { max-width: 560px; text-align: center; padding: 0 16px; }
+.export-btn { display: inline-block; padding: 12px 22px; border-radius: 10px; background: var(--navy); color: #fff; font-weight: 700; text-decoration: none; }
